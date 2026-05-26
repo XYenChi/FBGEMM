@@ -11,17 +11,23 @@
 #include <cmath>
 #include <utility>
 
-#ifndef __aarch64__
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
 #include "./FbgemmFP32UKernelsAvx2.h" // @manual
 #include "./FbgemmFP32UKernelsAvx512.h" // @manual
 #include "./FbgemmFP32UKernelsAvx512_256.h" // @manual
-#else
+#elif defined(__aarch64__)
 #ifdef FBGEMM_ENABLE_KLEIDIAI
 #include "./KleidiAIFP32UKernelsNeon.h" // @manual
 #endif
 #endif
 #include "fbgemm/Assert.h"
 #include "fbgemm/Fbgemm.h"
+#if defined(FBGEMM_FP32_FALLBACK_TO_REF_KERNEL) && !defined(__aarch64__)
+// On non-x86 non-aarch64 (e.g. RISC-V) the AVX micro-kernels are absent;
+// route the GEMM dispatch through the reference kernel.
+#define FBGEMM_USE_REF_KERNEL
+#endif
 #include "fbgemm/FbgemmFPCommon.h"
 
 namespace fbgemm {
@@ -32,7 +38,8 @@ namespace {
 // Here with kernel_ncol_blocks = 2, we can provide up to 6x2 kernels, due to
 // the restrictions of ymm register numbers (16).
 constexpr kernel_array_t<float> kernel_f32_avx2 = {
-#ifndef __aarch64__
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
     nullptr,
     gemmkernel_1x2_Avx2_fp32_fA0fB0fC0,
     gemmkernel_2x2_Avx2_fp32_fA0fB0fC0,
@@ -45,7 +52,8 @@ constexpr kernel_array_t<float> kernel_f32_avx2 = {
 #endif
 
 constexpr kernel_array_t<float> kernel_f32_avx512 = {
-#ifndef __aarch64__
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
     nullptr,
     gemmkernel_1x2_Avx512_fp32_fA0fB0fC0,
     gemmkernel_2x2_Avx512_fp32_fA0fB0fC0,
@@ -67,7 +75,8 @@ constexpr kernel_array_t<float> kernel_f32_avx512 = {
 
 // clang-format on
 constexpr kernel_array_t<float> kernel_f32_avx512_256 = {
-#ifndef __aarch64__
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
     nullptr,
     gemmkernel_1x2_Avx2_fp32_fA0fB0fC0,
     gemmkernel_2x2_Avx2_fp32_fA0fB0fC0,

@@ -195,7 +195,8 @@ void SparseDenseMM(
     float* C,
     int ldc,
     bool accum) {
-#if !defined(__aarch64__)
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
   // Run time CPU detection
   static const auto iset = fbgemmInstructionSet();
 
@@ -231,7 +232,8 @@ FBGEMM_API void fbgemmSparseDenseInt8MM(
     return;
   }
 
-#if !defined(__aarch64__)
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
   // Run time CPU detection
   static const auto iset = fbgemmInstructionSet();
 

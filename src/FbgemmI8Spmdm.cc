@@ -144,7 +144,8 @@ void CompressedSparseColumn::SpMDM(
     return;
   }
 
-#ifdef __aarch64__
+#if !defined(__x86_64__) && !defined(__i386__) && \
+    !(defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
   throw std::runtime_error(
       "No fallback for fbgemm::SpMDM when AVX2 is not available");
 #else
@@ -275,7 +276,7 @@ void CompressedSparseColumn::SpMDM(
   t_start = std::chrono::high_resolution_clock::now();
 #endif
 
-#endif // __aarch64__
+#endif // !x86
 }
 
 void CompressedSparseColumn::SparseConv(

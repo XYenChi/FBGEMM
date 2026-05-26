@@ -218,7 +218,8 @@ template void directConvRowSum<3>(
     int32_t* inSum,
     int32_t* rowSum);
 
-#ifndef __aarch64__
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
 
 template <
     int SPATIAL_DIM,
