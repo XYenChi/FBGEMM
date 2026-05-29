@@ -25,17 +25,18 @@ PackWeightsForConv<SPATIAL_DIM, T, accT>::PackWeightsForConv(
   // FbgemmConv.cc
   switch (ConvFastPath<SPATIAL_DIM, accT>(conv_p)) {
     case optimized_conv_t::depthwise: {
-#if !defined(FBGEMM_FBCODE) && defined(__aarch64__)
-      throw std::runtime_error(
-          "PackWeightsForConv<SPATIAL_DIM, T, accT>::PackWeightsForConv(): No fallback available for aarch64");
-#else
+#if defined(FBGEMM_FBCODE) || defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
       const int kernel_d = SPATIAL_DIM <= 2 ? 1 : conv_p.K[0];
       const int kernel_h = SPATIAL_DIM == 1 ? 1 : conv_p.K[SPATIAL_DIM - 2];
       const int kernel_w = conv_p.K[SPATIAL_DIM - 1];
       W_dw_packed_ = std::make_shared<PackedDepthWiseConvMatrix>(
           conv_p.OC, kernel_d * kernel_h * kernel_w, sdata);
       break;
-#endif // __aarch64__
+#else
+      throw std::runtime_error(
+          "PackWeightsForConv<SPATIAL_DIM, T, accT>::PackWeightsForConv(): No fallback available for non-x86");
+#endif
     }
     case optimized_conv_t::groupwise: {
       W_gconv_packed_ =
@@ -61,16 +62,17 @@ PackWeightsForConv<SPATIAL_DIM, T, accT>::PackWeightsForConv(
       break;
     }
     case optimized_conv_t::directconv: {
-#if !defined(FBGEMM_FBCODE) && defined(__aarch64__)
-      throw std::runtime_error(
-          "PackWeightsForConv<SPATIAL_DIM, T, accT>::PackWeightsForConv(): No fallback available for aarch64");
-#else
+#if defined(FBGEMM_FBCODE) || defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
       const int kernel_h = SPATIAL_DIM == 1 ? 1 : conv_p.K[SPATIAL_DIM - 2];
       const int kernel_w = conv_p.K[SPATIAL_DIM - 1];
       const int K = kernel_h * kernel_w;
       W_dc_packed_ = std::make_shared<PackedDirectConvMatrix>(
           conv_p.IC, conv_p.OC, K, sdata);
       break;
+#else
+      throw std::runtime_error(
+          "PackWeightsForConv<SPATIAL_DIM, T, accT>::PackWeightsForConv(): No fallback available for non-x86");
 #endif
     }
     case optimized_conv_t::fastpath1d: {
@@ -98,11 +100,12 @@ PackWeightsForConv<SPATIAL_DIM, T, accT>::PackWeightsForConv(
 
 template <int SPATIAL_DIM, typename T, typename accT>
 void PackWeightsForConv<SPATIAL_DIM, T, accT>::unpack(T* origin_buf) {
-#if defined(FBGEMM_FBCODE) || !defined(__aarch64__)
+#if defined(FBGEMM_FBCODE) || defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
   if (W_dw_packed_) {
     W_dw_packed_->unpack(origin_buf);
   } else
-#endif // __aarch64__
+#endif
     if (W_gconv_packed_) {
       W_gconv_packed_->unpack(origin_buf);
     } else if (W_im2col_packed_) {

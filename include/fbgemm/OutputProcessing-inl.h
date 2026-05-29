@@ -81,12 +81,13 @@ ReQuantizeOutput<FUSE_RELU, Q_GRAN, BIAS_TYPE, outT, inT, nextOPType>::f(
   assert(
       block.col_size <= ncol_per_group &&
       "ReQuantizeOutput should be called at most 1 group at a time.");
-#if defined(__aarch64__)
-  // On aarch64, always use the generic implementation
-  constexpr bool kUseGenericImpl = true;
-#else
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
   constexpr bool kUseGenericImpl =
       instSet == inst_set_t::anyarch || !std::is_same_v<outT, uint8_t>;
+#else
+  // On non-x86 (aarch64, RISC-V, ...), always use the generic implementation
+  constexpr bool kUseGenericImpl = true;
 #endif
   if constexpr (kUseGenericImpl) {
     for (int i = block.row_start; i < block.row_start + block.row_size; ++i) {
@@ -131,7 +132,8 @@ ReQuantizeOutput<FUSE_RELU, Q_GRAN, BIAS_TYPE, outT, inT, nextOPType>::f(
       }
     }
 
-#if !defined(__aarch64__)
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
 
   } else if constexpr (
       instSet == inst_set_t::avx2 || instSet == inst_set_t::avx512) {
@@ -222,12 +224,13 @@ inline int ReQuantizeForFloat<FUSE_RELU, Q_GRAN, outT, inT, nextOPType>::f(
   assert(
       block.col_size <= ncol_per_group &&
       "ReQuantizeOutput should be called at most 1 group at a time.");
-#if defined(__aarch64__)
-  // On aarch64, always use the generic implementation
-  constexpr bool kUseGenericImpl = true;
-#else
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
   constexpr bool kUseGenericImpl =
       instSet == inst_set_t::anyarch || !std::is_same_v<outT, float>;
+#else
+  // On non-x86 (aarch64, RISC-V, ...), always use the generic implementation
+  constexpr bool kUseGenericImpl = true;
 #endif
   if constexpr (kUseGenericImpl) {
     for (int i = block.row_start; i < block.row_start + block.row_size; ++i) {
@@ -261,7 +264,8 @@ inline int ReQuantizeForFloat<FUSE_RELU, Q_GRAN, outT, inT, nextOPType>::f(
       }
     }
 
-#if !defined(__aarch64__)
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
   } else if constexpr (
       instSet == inst_set_t::avx2 || instSet == inst_set_t::avx512) {
     bool b_symmetric =

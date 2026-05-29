@@ -7,6 +7,13 @@
  */
 
 #define FBGEMM_EXPORTS
+#if defined(FBGEMM_FP16_FALLBACK_TO_REF_KERNEL) && !defined(__aarch64__)
+// On non-x86 non-aarch64 (e.g. RISC-V) the AVX/SVE micro-kernels are absent;
+// route the GEMM dispatch through the reference kernel. This must be defined
+// before any header that transitively includes fbgemm/FbgemmFPCommon.h so that
+// the cblas_gemm_compute template body picks up the ref_kernel branch.
+#define FBGEMM_USE_REF_KERNEL
+#endif
 #include <array>
 #include <cmath>
 #include <utility>
@@ -35,7 +42,8 @@ namespace {
 // the restrictions of ymm register numbers (16).
 constexpr kernel_array_t<float16> kernel_fp16_avx2 = {
     nullptr,
-#if !defined(__aarch64__)
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
     gemmkernel_1x2_Avx2_fp16_fA0fB0fC0,
     gemmkernel_2x2_Avx2_fp16_fA0fB0fC0,
     gemmkernel_3x2_Avx2_fp16_fA0fB0fC0,
@@ -79,7 +87,8 @@ constexpr kernel_array_t<float16> kernel_fp16_neon = {
 
 constexpr kernel_array_t<float16> kernel_fp16_avx512_256 = {
     nullptr,
-#if !defined(__aarch64__)
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
     gemmkernel_1x2_Avx2_fp16_fA0fB0fC0,
     gemmkernel_2x2_Avx2_fp16_fA0fB0fC0,
     gemmkernel_3x2_Avx2_fp16_fA0fB0fC0,
@@ -99,7 +108,8 @@ constexpr kernel_array_t<float16> kernel_fp16_avx512_256 = {
 
 constexpr kernel_array_t<float16> kernel_fp16_avx512 = {
     nullptr,
-#if !defined(__aarch64__)
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
     gemmkernel_1x2_Avx512_fp16_fA0fB0fC0,
     gemmkernel_2x2_Avx512_fp16_fA0fB0fC0,
     gemmkernel_3x2_Avx512_fp16_fA0fB0fC0,

@@ -54,7 +54,8 @@ void transpose_simd(
   } else {
     transpose_ref<T>(M, N, src, ld_src, dst, ld_dst);
   }
-#else
+#elif defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
   static const auto iset = fbgemmInstructionSet();
   // Run time CPU detection
   if (isZmm(iset)) {
@@ -65,6 +66,8 @@ void transpose_simd(
     transpose_ref<T>(M, N, src, ld_src, dst, ld_dst);
   }
 
+#else
+  transpose_ref<T>(M, N, src, ld_src, dst, ld_dst);
 #endif
 }
 

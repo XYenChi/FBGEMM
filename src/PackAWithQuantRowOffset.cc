@@ -14,9 +14,10 @@
 #include <iostream>
 #include <stdexcept>
 
-#if !defined(__aarch64__)
+#if defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
 #include "fbgemm/QuantUtilsAvx2.h"
-#endif // __aarch64__
+#endif
 #include "./OptimizedKernelsAvx2.h" // @manual
 #include "fbgemm/Fbgemm.h"
 #include "fbgemm/QuantUtils.h"

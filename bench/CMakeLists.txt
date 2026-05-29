@@ -13,6 +13,19 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 find_package(MKL)
 if(NOT ${MKL_FOUND})
   find_package(BLAS)
+  if(BLAS_FOUND)
+    # BLAS::BLAS only ensures a runtime library is available; the cblas.h
+    # header (needed by bench/BenchUtils.h under USE_BLAS) may still be
+    # missing on some distributions. Probe for it explicitly.
+    include(CheckIncludeFileCXX)
+    check_include_file_cxx(cblas.h FBGEMM_BENCH_HAS_CBLAS_H)
+    if(NOT FBGEMM_BENCH_HAS_CBLAS_H)
+      message(STATUS
+        "BLAS found but cblas.h header is unavailable; "
+        "building benchmarks without BLAS comparison support")
+      set(BLAS_FOUND FALSE)
+    endif()
+  endif()
 endif()
 
 if(${MKL_FOUND})
@@ -94,9 +107,11 @@ endfunction()
 
 if(FBGEMM_BUILD_BENCHMARKS)
   file(GLOB BENCH_LIST "*Benchmark.cc")
-  if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|ARM64|arm64")
+  if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|amd64|AMD64|i386|i686")
     list(FILTER BENCH_LIST EXCLUDE REGEX "Depthwise")
     list(FILTER BENCH_LIST EXCLUDE REGEX "ConvUnifiedBenchmark")
+  endif()
+  if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|ARM64|arm64")
     list(FILTER BENCH_LIST EXCLUDE REGEX "Quantize")
     list(FILTER BENCH_LIST EXCLUDE REGEX "GEMMsBenchmark")
     list(FILTER BENCH_LIST EXCLUDE REGEX "quantize")

@@ -83,6 +83,15 @@ option(FBGEMM_BUILD_DOCS "Build fbgemm documentation" OFF)
 option(FBGEMM_USE_IPO "Build fbgemm with interprocedural optimization" OFF)
 option(DISABLE_FBGEMM_AUTOVEC "Disable FBGEMM Autovec" OFF)
 
+# RISC-V Vector (RVV 1.0) support. Auto-enabled when targeting riscv64 and the
+# compiler supports -march=rv64gcv, providing autovectorized scalar/ref kernels.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "riscv64|riscv")
+  set(_default_rvv ON)
+else()
+  set(_default_rvv OFF)
+endif()
+option(FBGEMM_ENABLE_RVV "Enable RISC-V Vector (rv64gcv) codegen" ${_default_rvv})
+
 set_property(CACHE FBGEMM_LIBRARY_TYPE PROPERTY STRINGS DEFAULT STATIC SHARED)
 string(TOUPPER "${FBGEMM_LIBRARY_TYPE}" FBGEMM_LIBRARY_TYPE)
 if(FBGEMM_LIBRARY_TYPE STREQUAL "DEFAULT")
@@ -118,6 +127,20 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|ARM64")
     set(CMAKE_C_FLAGS_INIT "${CMAKE_C_FLAGS_INIT} -ftree-vectorize")
     set(CMAKE_CXX_FLAGS_INIT "${CMAKE_CXX_FLAGS_INIT} -ftree-vectorize")
+  endif()
+  if(CMAKE_SYSTEM_PROCESSOR MATCHES "riscv64|riscv" AND FBGEMM_ENABLE_RVV)
+    # rv64gcv = base + general + compressed + vector (RVV 1.0). Combined with
+    # -ftree-vectorize this lets GCC emit RVV instructions for the scalar /
+    # reference kernels used as the FP16/FP32 fallback path on RISC-V.
+    check_cxx_compiler_flag("-march=rv64gcv" FBGEMM_HAS_RV64GCV)
+    if(FBGEMM_HAS_RV64GCV)
+      add_compile_options(-march=rv64gcv -ftree-vectorize)
+      message(STATUS "FBGEMM: enabling RISC-V Vector (rv64gcv)")
+    else()
+      message(WARNING
+        "FBGEMM_ENABLE_RVV requested but compiler does not accept "
+        "-march=rv64gcv; falling back to default architecture flags")
+    endif()
   endif()
 endif()
 
@@ -163,6 +186,12 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|ARM64|arm64")
   if(NOT APPLE)
     list(APPEND fbgemm_arm_defs FBGEMM_ENABLE_KLEIDIAI)
   endif()
+elseif(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|amd64|AMD64|i386|i686")
+  # Other non-x86 architectures (e.g. RISC-V): fall back to scalar/autovec
+  # reference kernels for the FP16/FP32 micro-kernels.
+  set(fbgemm_arm_defs
+      FBGEMM_FP16_FALLBACK_TO_REF_KERNEL
+      FBGEMM_FP32_FALLBACK_TO_REF_KERNEL)
 endif()
 
 ################################################################################

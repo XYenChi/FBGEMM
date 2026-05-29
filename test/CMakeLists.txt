@@ -111,6 +111,20 @@ foreach(TEST_FILE ${TEST_LIST})
     endif()
   endif()
 
+  # Skip tests that depend on x86 AVX2/AVX512 intrinsics on non-x86
+  # architectures (e.g. RISC-V) where those targets are not built.
+  if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES
+      "aarch64|ARM64|arm64|x86_64|amd64|AMD64|i386|i686")
+    if(TEST_FILE MATCHES "GConvTest"
+    OR TEST_FILE MATCHES "UniConvTest"
+    OR TEST_FILE MATCHES "I8DepthwiseTest.cc$"
+    OR TEST_FILE MATCHES "I8SpmdmTest.cc$"
+    OR TEST_FILE MATCHES "I8DirectconvTest.cc$"
+    OR TEST_FILE MATCHES "Requantize")
+      continue()
+    endif()
+  endif()
+
   if(MSVC AND TEST_FILE MATCHES "FP32Test.cc$")
     # NOTE: Skip FP32 test for MSVC until intrinsic kernels are implemented
     continue()
