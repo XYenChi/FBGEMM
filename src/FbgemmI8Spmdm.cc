@@ -144,9 +144,9 @@ void CompressedSparseColumn::SpMDM(
     return;
   }
 
-#ifdef __aarch64__
+#ifndef FBGEMM_TARGET_X86
   throw std::runtime_error(
-      "No fallback for fbgemm::SpMDM when AVX2 is not available");
+  "No fallback for fbgemm::SpMDM when AVX2 is not available");
 #else
 
 #ifdef FBGEMM_MEASURE_TIME_BREAKDOWN
@@ -275,7 +275,7 @@ void CompressedSparseColumn::SpMDM(
   t_start = std::chrono::high_resolution_clock::now();
 #endif
 
-#endif // __aarch64__
+#endif // FBGEMM_TARGET_X86
 }
 
 void CompressedSparseColumn::SparseConv(

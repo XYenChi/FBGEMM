@@ -8,6 +8,7 @@
 
 #define FBGEMM_EXPORTS
 #include "fbgemm/FbgemmConvert.h"
+#include "fbgemm/FbgemmBuild.h"
 #include "fbgemm/Utils.h"
 
 #include <stdexcept>
@@ -29,7 +30,7 @@ namespace fbgemm {
 void FloatToBfloat16_simd(const float* src, bfloat16* dst, size_t size) {
   // Run time CPU detection
   if (cpuinfo_initialize()) {
-#if !defined(__aarch64__)
+#if defined(FBGEMM_TARGET_X86)
     if (fbgemmHasAvx512Support()) {
       FloatToBfloat16_avx512(src, dst, size);
     } else if (fbgemmHasAvx2Support()) {
@@ -48,7 +49,7 @@ void FloatToBfloat16_simd(const float* src, bfloat16* dst, size_t size) {
 void Bfloat16ToFloat_simd(const bfloat16* src, float* dst, size_t size) {
   // Run time CPU detection
   if (cpuinfo_initialize()) {
-#if !defined(__aarch64__)
+#if defined(FBGEMM_TARGET_X86)
     if (fbgemmHasAvx512Support()) {
       Bfloat16ToFloat_avx512(src, dst, size);
     } else if (fbgemmHasAvx2Support()) {

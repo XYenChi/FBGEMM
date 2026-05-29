@@ -81,8 +81,8 @@ ReQuantizeOutput<FUSE_RELU, Q_GRAN, BIAS_TYPE, outT, inT, nextOPType>::f(
   assert(
       block.col_size <= ncol_per_group &&
       "ReQuantizeOutput should be called at most 1 group at a time.");
-#if defined(__aarch64__)
-  // On aarch64, always use the generic implementation
+#if !defined(FBGEMM_TARGET_X86)
+  // On non-x86 targets, always use the generic implementation.
   constexpr bool kUseGenericImpl = true;
 #else
   constexpr bool kUseGenericImpl =
@@ -131,7 +131,7 @@ ReQuantizeOutput<FUSE_RELU, Q_GRAN, BIAS_TYPE, outT, inT, nextOPType>::f(
       }
     }
 
-#if !defined(__aarch64__)
+#if defined(FBGEMM_TARGET_X86)
 
   } else if constexpr (
       instSet == inst_set_t::avx2 || instSet == inst_set_t::avx512) {
@@ -193,7 +193,7 @@ ReQuantizeOutput<FUSE_RELU, Q_GRAN, BIAS_TYPE, outT, inT, nextOPType>::f(
       }
     }
 
-#endif // __aarch64__
+#endif // FBGEMM_TARGET_X86
 
   } else {
     static_assert(!sizeof(inT*), "Instruction set not supported");
@@ -222,8 +222,8 @@ inline int ReQuantizeForFloat<FUSE_RELU, Q_GRAN, outT, inT, nextOPType>::f(
   assert(
       block.col_size <= ncol_per_group &&
       "ReQuantizeOutput should be called at most 1 group at a time.");
-#if defined(__aarch64__)
-  // On aarch64, always use the generic implementation
+#if !defined(FBGEMM_TARGET_X86)
+  // On non-x86 targets, always use the generic implementation.
   constexpr bool kUseGenericImpl = true;
 #else
   constexpr bool kUseGenericImpl =
@@ -261,7 +261,7 @@ inline int ReQuantizeForFloat<FUSE_RELU, Q_GRAN, outT, inT, nextOPType>::f(
       }
     }
 
-#if !defined(__aarch64__)
+#if defined(FBGEMM_TARGET_X86)
   } else if constexpr (
       instSet == inst_set_t::avx2 || instSet == inst_set_t::avx512) {
     bool b_symmetric =
@@ -317,7 +317,7 @@ inline int ReQuantizeForFloat<FUSE_RELU, Q_GRAN, outT, inT, nextOPType>::f(
       }
     }
 
-#endif // __aarch64__
+#endif // FBGEMM_TARGET_X86
 
   } else {
     assert(0 && "Not supported yet");

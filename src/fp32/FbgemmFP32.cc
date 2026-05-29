@@ -11,7 +11,7 @@
 #include <cmath>
 #include <utility>
 
-#ifndef __aarch64__
+#ifdef FBGEMM_TARGET_X86
 #include "./FbgemmFP32UKernelsAvx2.h" // @manual
 #include "./FbgemmFP32UKernelsAvx512.h" // @manual
 #include "./FbgemmFP32UKernelsAvx512_256.h" // @manual
@@ -32,7 +32,7 @@ namespace {
 // Here with kernel_ncol_blocks = 2, we can provide up to 6x2 kernels, due to
 // the restrictions of ymm register numbers (16).
 constexpr kernel_array_t<float> kernel_f32_avx2 = {
-#ifndef __aarch64__
+#ifdef FBGEMM_TARGET_X86
     nullptr,
     gemmkernel_1x2_Avx2_fp32_fA0fB0fC0,
     gemmkernel_2x2_Avx2_fp32_fA0fB0fC0,
@@ -45,7 +45,7 @@ constexpr kernel_array_t<float> kernel_f32_avx2 = {
 #endif
 
 constexpr kernel_array_t<float> kernel_f32_avx512 = {
-#ifndef __aarch64__
+#ifdef FBGEMM_TARGET_X86
     nullptr,
     gemmkernel_1x2_Avx512_fp32_fA0fB0fC0,
     gemmkernel_2x2_Avx512_fp32_fA0fB0fC0,
@@ -67,7 +67,7 @@ constexpr kernel_array_t<float> kernel_f32_avx512 = {
 
 // clang-format on
 constexpr kernel_array_t<float> kernel_f32_avx512_256 = {
-#ifndef __aarch64__
+#ifdef FBGEMM_TARGET_X86
     nullptr,
     gemmkernel_1x2_Avx2_fp32_fA0fB0fC0,
     gemmkernel_2x2_Avx2_fp32_fA0fB0fC0,

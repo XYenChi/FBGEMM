@@ -51,12 +51,6 @@ void fbgemmPacked(
   if (!cpuinfo_initialize()) {
     throw std::runtime_error("Failed to initialize cpuinfo!");
   }
-  if ((!fbgemmHasAvx512VnniSupport() && !fbgemmHasAvx512Support() &&
-       !fbgemmHasAvx2Support())) {
-    assert(0 && "unknown architecure");
-    throw std::runtime_error("unknown architecure");
-  }
-
   int64_t MCB = 0;
   int KCB = 0;
   int MR = 0;
@@ -101,6 +95,13 @@ void fbgemmPacked(
             typename packingAMatrix::inpType,
             typename packingAMatrix::accType,
             inst_set_t::avx2>::getCacheBlockParams();
+        break;
+
+      case inst_set_t::anyarch:
+        std::tie(MCB, KCB, MR) = PackingTraits<
+            typename packingAMatrix::inpType,
+            typename packingAMatrix::accType,
+            inst_set_t::anyarch>::getCacheBlockParams();
         break;
 
       default:
@@ -265,6 +266,8 @@ bool fbgemmSupportedCPU() {
 #if defined(__x86_64__) || defined(__i386__) || \
     (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
   return (cpuinfo_initialize() && fbgemmHasAvx2Support());
+#elif defined(__aarch64__) || defined(_M_ARM64)
+  return cpuinfo_initialize();
 #else
   return cpuinfo_initialize();
 #endif

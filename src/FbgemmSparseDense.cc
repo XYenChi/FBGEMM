@@ -195,7 +195,7 @@ void SparseDenseMM(
     float* C,
     int ldc,
     bool accum) {
-#if !defined(__aarch64__)
+#if defined(FBGEMM_TARGET_X86)
   // Run time CPU detection
   static const auto iset = fbgemmInstructionSet();
 
@@ -206,7 +206,7 @@ void SparseDenseMM(
     internal::SparseDenseMMAvx2(
         M, N, row_ptr, col_idx, values, B, ldb, C, ldc, accum);
   } else
-#endif
+#endif // FBGEMM_TARGET_X86
   {
     sparseDenseMMRef(M, N, row_ptr, col_idx, values, B, ldb, C, ldc, accum);
   }
@@ -231,7 +231,7 @@ FBGEMM_API void fbgemmSparseDenseInt8MM(
     return;
   }
 
-#if !defined(__aarch64__)
+#if defined(FBGEMM_TARGET_X86)
   // Run time CPU detection
   static const auto iset = fbgemmInstructionSet();
 
@@ -262,7 +262,7 @@ FBGEMM_API void fbgemmSparseDenseInt8MM(
         thread_id,
         num_threads);
   } else
-#endif
+#endif // FBGEMM_TARGET_X86
   {
     sparseDenseInt8MMRef<FUSE_RELU, Q_GRAN>(
         N,

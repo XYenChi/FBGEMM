@@ -37,11 +37,6 @@ int PackMatrix<PT, inpType, accType>::packedBufferSize(
   if (!cpuinfo_initialize()) {
     throw std::runtime_error("Failed to initialize cpuinfo!");
   }
-  if ((!fbgemmHasAvx512VnniSupport() && !fbgemmHasAvx512Support() &&
-       !fbgemmHasAvx2Support())) {
-    assert(0 && "unknown architecure");
-  }
-
   int MCB = 0, KCB = 0, NCB = 0;
   if (params) {
     MCB = params->MCB;
@@ -78,6 +73,12 @@ int PackMatrix<PT, inpType, accType>::packedBufferSize(
         MCB = PackingTraits<inpType, accType, inst_set_t::avx2>::MCB;
         NCB = PackingTraits<inpType, accType, inst_set_t::avx2>::NCB;
         KCB = PackingTraits<inpType, accType, inst_set_t::avx2>::KCB;
+        break;
+
+      case inst_set_t::anyarch:
+        MCB = PackingTraits<inpType, accType, inst_set_t::anyarch>::MCB;
+        NCB = PackingTraits<inpType, accType, inst_set_t::anyarch>::NCB;
+        KCB = PackingTraits<inpType, accType, inst_set_t::anyarch>::KCB;
         break;
 
       default:

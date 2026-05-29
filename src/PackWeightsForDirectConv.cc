@@ -218,7 +218,7 @@ template void directConvRowSum<3>(
     int32_t* inSum,
     int32_t* rowSum);
 
-#ifndef __aarch64__
+#if defined(FBGEMM_TARGET_X86)
 
 template <
     int SPATIAL_DIM,
@@ -493,6 +493,6 @@ INSTANTIATE_Q_GRANS(false)
 #undef INSTANTIATE_REQUANTIZE
 #undef INSTANTIATE_Q_GRANS
 
-#endif // !defined(__aarch64__)
+#endif // FBGEMM_TARGET_X86
 
 } // namespace fbgemm
