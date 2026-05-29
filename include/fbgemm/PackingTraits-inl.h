@@ -45,6 +45,56 @@
  * multiple of ROW_INTERLEAVE.
  */
 
+template <Int8Type T>
+struct PackingTraits<T, std::int32_t, inst_set_t::anyarch> {
+  static constexpr int MR{4};
+  static constexpr int NR_MIN{8};
+  static constexpr int NR{8};
+  static constexpr int ROW_INTERLEAVE{4};
+
+  static constexpr int MCB{64};
+  static constexpr int NCB{8};
+  static constexpr int KCB{128};
+
+  static constexpr std::tuple<int, int, int> getCacheBlockParams() {
+    return std::tuple{MCB, KCB, MR};
+  }
+  static constexpr std::tuple<int, int, int, int> getKernelParams() {
+    return std::tuple{MCB, NCB, NR_MIN, NR};
+  }
+  static constexpr std::tuple<int, int, int> getMatrixPackAParams() {
+    return std::tuple{MCB, KCB, ROW_INTERLEAVE};
+  }
+  static constexpr std::tuple<int, int, int> getMatrixPackBParams() {
+    return std::tuple{KCB, NCB, ROW_INTERLEAVE};
+  }
+};
+
+template <Int8Type T>
+struct PackingTraits<T, std::int16_t, inst_set_t::anyarch> {
+  static constexpr int MR{4};
+  static constexpr int NR_MIN{16};
+  static constexpr int NR{16};
+  static constexpr int ROW_INTERLEAVE{2};
+
+  static constexpr int MCB{64};
+  static constexpr int NCB{16};
+  static constexpr int KCB{128};
+
+  static constexpr std::tuple<int, int, int> getCacheBlockParams() {
+    return std::tuple{MCB, KCB, MR};
+  }
+  static constexpr std::tuple<int, int, int, int> getKernelParams() {
+    return std::tuple{MCB, NCB, NR_MIN, NR};
+  }
+  static constexpr std::tuple<int, int, int> getMatrixPackAParams() {
+    return std::tuple{MCB, KCB, ROW_INTERLEAVE};
+  }
+  static constexpr std::tuple<int, int, int> getMatrixPackBParams() {
+    return std::tuple{KCB, NCB, ROW_INTERLEAVE};
+  }
+};
+
 /**
  * @brief Packing parameter specialization for accumulation into 32-bit
  * integers.

@@ -13,7 +13,7 @@
 
 namespace fbgemm {
 
-#if !defined(__aarch64__)
+#if defined(FBGEMM_TARGET_X86)
 /**
  * @brief Sum a given vector.
  */
@@ -27,7 +27,7 @@ inline std::int32_t reduceAvx2(const std::uint8_t* A, int len) {
   }
   return row_sum;
 }
-#endif
+#endif // FBGEMM_TARGET_X86
 
 /**
  * @brief Transpose 8 rows from source matrix.

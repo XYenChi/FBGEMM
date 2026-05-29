@@ -226,6 +226,11 @@ PackBMatrix<T, accT>::PackBMatrix(
             PackingTraits<T, accT, inst_set_t::avx2>::getMatrixPackBParams();
         break;
 
+      case inst_set_t::anyarch:
+        std::tie(BaseType::brow_, BaseType::bcol_, row_interleave_) =
+            PackingTraits<T, accT, inst_set_t::anyarch>::getMatrixPackBParams();
+        break;
+
       default:
         assert(0 && "unknown architecure");
         throw std::runtime_error("unknown architecure");

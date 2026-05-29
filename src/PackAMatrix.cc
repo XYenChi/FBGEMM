@@ -38,11 +38,6 @@ PackAMatrix<T, accT>::PackAMatrix(
   if (!cpuinfo_initialize()) {
     throw std::runtime_error("Failed to initialize cpuinfo!");
   }
-  if ((!fbgemmHasAvx512VnniSupport() && !fbgemmHasAvx512Support() &&
-       !fbgemmHasAvx2Support())) {
-    assert(0 && "unknown architecure");
-  }
-
   if (params) {
     BaseType::brow_ = params->MCB;
     BaseType::bcol_ = params->KCB;
@@ -76,6 +71,11 @@ PackAMatrix<T, accT>::PackAMatrix(
       case inst_set_t::avx2:
         std::tie(BaseType::brow_, BaseType::bcol_, row_interleave_B_) =
             PackingTraits<T, accT, inst_set_t::avx2>::getMatrixPackAParams();
+        break;
+
+      case inst_set_t::anyarch:
+        std::tie(BaseType::brow_, BaseType::bcol_, row_interleave_B_) =
+            PackingTraits<T, accT, inst_set_t::anyarch>::getMatrixPackAParams();
         break;
 
       default:

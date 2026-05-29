@@ -16,6 +16,27 @@ double postprocessing_time = 0.0;
 
 namespace fbgemm {
 
+namespace {
+
+template <typename accType>
+constexpr int genericRowInterleave() {
+  if constexpr (std::is_same_v<accType, std::int16_t>) {
+    return 2;
+  } else {
+    return 4;
+  }
+}
+
+inline int32_t packedBOffset(int32_t k, int32_t n, int32_t nBlockSize) {
+  return (k / 4) * nBlockSize * 4 + n * 4 + k % 4;
+}
+
+inline int32_t packedBOffset16(int32_t k, int32_t n, int32_t nBlockSize) {
+  return (k / 2) * nBlockSize * 2 + n * 2 + k % 2;
+}
+
+} // namespace
+
 template <typename packingAMatrix, typename cT, typename processOutputType>
 ExecuteKernel<
     packingAMatrix,
@@ -54,9 +75,10 @@ ExecuteKernel<
       nrMinSize_ = params->NR_MIN;
       nrSize_ = params->NR;
     } else {
-      // TODO: Have default slower path
-      assert(0 && "unsupported architecure");
-      throw std::runtime_error("unsupported architecure");
+      mbSize_ = params->MCB;
+      nbSize_ = params->NCB;
+      nrMinSize_ = params->NR_MIN;
+      nrSize_ = params->NR;
     }
   } else {
     const inst_set_t isa = fbgemmInstructionSet();
@@ -94,6 +116,13 @@ ExecuteKernel<
             typename packingAMatrix::inpType,
             typename packingAMatrix::accType,
             inst_set_t::avx2>::getKernelParams();
+        break;
+
+      case inst_set_t::anyarch:
+        std::tie(mbSize_, nbSize_, nrMinSize_, nrSize_) = PackingTraits<
+            typename packingAMatrix::inpType,
+            typename packingAMatrix::accType,
+            inst_set_t::anyarch>::getKernelParams();
         break;
 
       default:
@@ -141,6 +170,7 @@ void ExecuteKernel<
   typename BaseType::jit_micro_kernel_fp fn;
 
   const inst_set_t isa = fbgemmInstructionSet();
+  const bool genericKernel = isa == inst_set_t::anyarch;
   switch (isa) {
     case inst_set_t::avx512_vnni:
       if constexpr (std::is_same_v<
@@ -206,6 +236,10 @@ void ExecuteKernel<
           packedA_.numPackedCols());
       break;
 
+    case inst_set_t::anyarch:
+      fn = nullptr;
+      break;
+
     default:
       // TODO: Have default slower path
       assert(0 && "unsupported architecture");
@@ -266,6 +300,10 @@ void ExecuteKernel<
                 accum, packed_rows_A, nc, packedA_.numPackedCols());
             break;
 
+          case inst_set_t::anyarch:
+            fn = nullptr;
+            break;
+
           default:
             // TODO: Have default slower path
             assert(0 && "unsupported architecture");
@@ -304,12 +342,33 @@ void ExecuteKernel<
       leadingDim = nbSize_;
     }
 
-    fn(aBuf,
-       bBuf,
-       bBuf_pf,
-       C_buffer_start,
-       packedA_.numPackedCols(),
-       leadingDim);
+    if (genericKernel) {
+      const int32_t nSize = (jb == bColBlocks - 1) ? packedB_.lastBcol()
+                                                   : packedB_.blockColSize();
+      const int32_t kSize = packedA_.numPackedCols();
+      const int32_t bBlockSize = packedB_.blockColSize();
+      for (int32_t m = 0; m < packed_rows_A; ++m) {
+        for (int32_t n = 0; n < nSize; ++n) {
+          int32_t acc = accum ? C_buffer_start[m * leadingDim + n] : 0;
+          for (int32_t k = 0; k < kSize; ++k) {
+            const int32_t bOffset = genericRowInterleave<
+                                        typename packingAMatrix::accType>() == 2
+                ? packedBOffset16(k, n, bBlockSize)
+                : packedBOffset(k, n, bBlockSize);
+            acc += static_cast<int32_t>(aBuf[m * packedA_.blockColSize() + k]) *
+                static_cast<int32_t>(bBuf[bOffset]);
+          }
+          C_buffer_start[m * leadingDim + n] = acc;
+        }
+      }
+    } else {
+      fn(aBuf,
+         bBuf,
+         bBuf_pf,
+         C_buffer_start,
+         packedA_.numPackedCols(),
+         leadingDim);
+    }
 
 #ifdef FBGEMM_MEASURE_TIME_BREAKDOWN
     t_end = std::chrono::high_resolution_clock::now();
@@ -328,7 +387,17 @@ void ExecuteKernel<
           (C_buffer_start == C_tile_.data() ? (jb - jb_begin) * nbSize_
                                             : (jb_end - jb_begin) * nbSize_);
       if (nSize) {
-        if (fbgemmHasAvx2Support()) {
+        if (genericKernel) {
+          outputProcess_.template f<inst_set_t::anyarch>(
+              matC_,
+              C_buffer_row_start + jb_begin * nbSize_,
+              {row_start_A,
+               packed_rows_A,
+               static_cast<int>(NDim * group + jb_begin * nbSize_),
+               nSize},
+              ldc_,
+              ldc_);
+        } else if (fbgemmHasAvx2Support()) {
           // TODO: avx512 path
           // Currently use avx2 code
           outputProcess_.template f<inst_set_t::avx2>(
@@ -350,7 +419,17 @@ void ExecuteKernel<
       if (C_buffer_start == C_tile_.data()) {
         // When C_tile_ scratchpad was used to avoid accessing memory past
         // C_buffer_ .
-        if (fbgemmHasAvx2Support()) {
+        if (genericKernel) {
+          outputProcess_.template f<inst_set_t::anyarch>(
+              matC_,
+              C_tile_.data(),
+              {row_start_A,
+               packed_rows_A,
+               NDim * group + jb * nbSize_,
+               packedB_.lastBcol()},
+              ldc_,
+              leadingDim);
+        } else if (fbgemmHasAvx2Support()) {
           // TODO: avx512 path
           // Currently use avx2 code
           outputProcess_.template f<inst_set_t::avx2>(

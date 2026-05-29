@@ -15,6 +15,7 @@
 #include <cpuinfo.h>
 
 #include "fbgemm/Fbgemm.h"
+#include "fbgemm/FbgemmBuild.h"
 
 #include "fbgemm/FloatConversion.h"
 #include "fbgemm/Types.h"
@@ -27,6 +28,18 @@ using namespace std;
 // fp16 subnormal range. This is to be consistent with Glow and FakeLowP
 // implementation for NNPI.
 constexpr float SMALL_SCALE_THRESHOLD = 6.1e-5f;
+
+#if !defined(FBGEMM_TARGET_X86) && !defined(FBGEMM_TARGET_ARM64)
+void FindMinMax(const float* m, float* min, float* max, int64_t len) {
+  if (len <= 0) {
+    return;
+  }
+
+  auto minmax = std::minmax_element(m, m + len);
+  *min = *minmax.first;
+  *max = *minmax.second;
+}
+#endif
 
 float TensorQuantizationParams::Min() const {
   return Dequantize(0, *this);

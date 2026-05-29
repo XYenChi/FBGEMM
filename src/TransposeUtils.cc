@@ -10,6 +10,7 @@
 #define FBGEMM_EXPORTS
 #include "./TransposeUtils.h" // @manual
 #include <cstring>
+#include "fbgemm/FbgemmBuild.h"
 #include "fbgemm/Utils.h"
 
 namespace fbgemm {
@@ -48,13 +49,13 @@ void transpose_simd(
     return;
   }
 
-#ifdef __aarch64__
+#if defined(FBGEMM_TARGET_ARM64)
   if constexpr (std::is_same_v<T, float>) {
     internal::transpose_neon<T>(M, N, src, ld_src, dst, ld_dst);
   } else {
     transpose_ref<T>(M, N, src, ld_src, dst, ld_dst);
   }
-#else
+#elif defined(FBGEMM_TARGET_X86)
   static const auto iset = fbgemmInstructionSet();
   // Run time CPU detection
   if (isZmm(iset)) {
@@ -64,7 +65,8 @@ void transpose_simd(
   } else {
     transpose_ref<T>(M, N, src, ld_src, dst, ld_dst);
   }
-
+#else
+  transpose_ref<T>(M, N, src, ld_src, dst, ld_dst);
 #endif
 }
 

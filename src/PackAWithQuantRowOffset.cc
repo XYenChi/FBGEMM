@@ -14,9 +14,11 @@
 #include <iostream>
 #include <stdexcept>
 
-#if !defined(__aarch64__)
+#include "fbgemm/FbgemmBuild.h"
+
+#if defined(FBGEMM_TARGET_X86)
 #include "fbgemm/QuantUtilsAvx2.h"
-#endif // __aarch64__
+#endif // FBGEMM_TARGET_X86
 #include "./OptimizedKernelsAvx2.h" // @manual
 #include "fbgemm/Fbgemm.h"
 #include "fbgemm/QuantUtils.h"
@@ -58,11 +60,6 @@ PackAWithQuantRowOffset<T, accT>::PackAWithQuantRowOffset(
   if (std::isinf(1.0f / scale_)) {
     throw std::runtime_error("scale's reciprocal cannot be infinity");
   }
-  if ((!fbgemmHasAvx512VnniSupport() && !fbgemmHasAvx512Support() &&
-       !fbgemmHasAvx2Support())) {
-    assert(0 && "unknown architecure");
-  }
-
   if (params) {
     BaseType::brow_ = params->MCB;
     BaseType::bcol_ = params->KCB;
@@ -96,6 +93,11 @@ PackAWithQuantRowOffset<T, accT>::PackAWithQuantRowOffset(
       case inst_set_t::avx2:
         std::tie(BaseType::brow_, BaseType::bcol_, row_interleave_B_) =
             PackingTraits<T, accT, inst_set_t::avx2>::getMatrixPackAParams();
+        break;
+
+      case inst_set_t::anyarch:
+        std::tie(BaseType::brow_, BaseType::bcol_, row_interleave_B_) =
+            PackingTraits<T, accT, inst_set_t::anyarch>::getMatrixPackAParams();
         break;
 
       default:
@@ -257,8 +259,7 @@ int PackAWithQuantRowOffset<T, accT>::rowOffsetBufferSize(
       } else if (fbgemmHasAvx2Support()) {
         return PackingTraits<T, accT, inst_set_t::avx2>::MCB;
       } else {
-        assert(0 && "unsupported architecture");
-        return -1;
+        return PackingTraits<T, accT, inst_set_t::anyarch>::MCB;
       }
     }
   } else {

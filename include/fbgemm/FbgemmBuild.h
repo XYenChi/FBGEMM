@@ -8,6 +8,15 @@
 
 #pragma once
 
+#if defined(__x86_64__) || defined(__i386__) || \
+  (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
+#define FBGEMM_TARGET_X86 1
+#endif
+
+#if defined(__aarch64__) || defined(_M_ARM64)
+#define FBGEMM_TARGET_ARM64 1
+#endif
+
 // For details about dllexport/dllimport, checkout the following SO question
 // https://stackoverflow.com/questions/57999/what-is-the-difference-between-dllexport-and-dllimport
 #if !defined(FBGEMM_API)
