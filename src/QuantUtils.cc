@@ -196,6 +196,28 @@ void ChooseRequantizationMultiplier(
 ////////////////////////////////////////////////////////////////////////////////
 // Utility functions
 
+#if !defined(__aarch64__) && !defined(__x86_64__) && !defined(__i386__) && \
+    !(defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86)))
+
+FBGEMM_API void FindMinMax(const float* m, float* min, float* max, int64_t len) {
+  if (len <= 0) {
+    *min = 0.0f;
+    *max = 0.0f;
+    return;
+  }
+
+  float temp_min = *m;
+  float temp_max = *m;
+  for (int64_t i = 1; i < len; ++i) {
+    temp_min = std::min(temp_min, m[i]);
+    temp_max = std::max(temp_max, m[i]);
+  }
+  *min = temp_min;
+  *max = temp_max;
+}
+
+#endif
+
 #define FBGEMM_SPECIALIZED_QUANTIZE(T)                              \
   template <>                                                       \
   FBGEMM_API void Quantize<T>(                                      \

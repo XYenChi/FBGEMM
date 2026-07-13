@@ -137,9 +137,10 @@ int fbgemmConv(
 
   switch (ConvFastPath<SPATIAL_DIM, ACC_T>(conv_p)) {
     case optimized_conv_t::depthwise: {
-#if defined(__aarch64__)
+#if !(defined(FBGEMM_FBCODE) || defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86))))
       throw std::runtime_error(
-          "fbgemmConv<processOutputType, SPATIAL_DIM, ACC_T>(): No fallback available for aarch64");
+          "fbgemmConv<processOutputType, SPATIAL_DIM, ACC_T>(): No fallback available for non-x86");
 #else
       // 2D and 3D depthwise fast path
       // std::cout << "Depthwise fast path" << std::endl;
@@ -219,7 +220,7 @@ int fbgemmConv(
         throw std::runtime_error(msg);
       }
       break;
-#endif // __aarch64__
+#endif // non-x86
     }
     case optimized_conv_t::groupwise: {
       // optimized groupwise convolution
@@ -276,9 +277,10 @@ int fbgemmConv(
       // specialized direct convolution path
       // std::cout << "Directconv fast path" << std::endl;
       if constexpr (SPATIAL_DIM == 2) {
-#if defined(__aarch64__)
+#if !(defined(FBGEMM_FBCODE) || defined(__x86_64__) || defined(__i386__) || \
+    (defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86))))
         throw std::runtime_error(
-            "fbgemmConv<processOutputType, SPATIAL_DIM, ACC_T>(): No fallback available for aarch64");
+            "fbgemmConv<processOutputType, SPATIAL_DIM, ACC_T>(): No fallback available for non-x86");
 #else
         fbgemmDirectConv<SPATIAL_DIM, processOutputType::QGRANType>(
             conv_p,

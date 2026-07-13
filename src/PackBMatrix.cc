@@ -222,6 +222,7 @@ PackBMatrix<T, accT>::PackBMatrix(
         break;
 
       case inst_set_t::avx2:
+      case inst_set_t::anyarch:
         std::tie(BaseType::brow_, BaseType::bcol_, row_interleave_) =
             PackingTraits<T, accT, inst_set_t::avx2>::getMatrixPackBParams();
         break;

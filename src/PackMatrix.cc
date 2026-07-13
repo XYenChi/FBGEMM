@@ -75,6 +75,7 @@ int PackMatrix<PT, inpType, accType>::packedBufferSize(
         break;
 
       case inst_set_t::avx2:
+      case inst_set_t::anyarch:
         MCB = PackingTraits<inpType, accType, inst_set_t::avx2>::MCB;
         NCB = PackingTraits<inpType, accType, inst_set_t::avx2>::NCB;
         KCB = PackingTraits<inpType, accType, inst_set_t::avx2>::KCB;
